@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import glob
 import http.client
 import json
 import math
+import os
 import socket
+import stat
 import ssl
 import time
 from typing import Any, Dict, Optional, Type
@@ -44,6 +47,70 @@ class IncusNotFoundError(IncusAPIError):
 
 class IncusOperationError(IncusAPIError):
     """Raised when an asynchronous Incus operation fails."""
+
+
+LINUX_DEFAULT_SOCKETS = (
+    "/var/lib/incus/unix.socket",
+    "/run/incus/unix.socket",
+)
+COLIMA_SOCKET_GLOB = "~/.colima/*/incus.sock"
+
+
+def _is_socket(path: str) -> bool:
+    try:
+        return stat.S_ISSOCK(os.stat(path).st_mode)
+    except OSError:
+        return False
+
+
+def candidate_unix_sockets(
+    explicit: Optional[str] = None,
+    environ: Optional[Dict[str, str]] = None,
+) -> list:
+    """Return the ordered ``(source, path)`` locations checked for the socket.
+
+    Same order as the ``incus`` CLI: explicit value, ``INCUS_SOCKET``,
+    ``$INCUS_DIR/unix.socket``, standard Linux paths, then Colima (macOS).
+    """
+    env = os.environ if environ is None else environ
+    candidates = []
+    if explicit:
+        candidates.append(("parameter", explicit))
+    if env.get("INCUS_SOCKET"):
+        candidates.append(("INCUS_SOCKET", env["INCUS_SOCKET"]))
+    if env.get("INCUS_DIR"):
+        candidates.append(("INCUS_DIR", os.path.join(env["INCUS_DIR"], "unix.socket")))
+    candidates.extend(("Linux default", path) for path in LINUX_DEFAULT_SOCKETS)
+    candidates.extend(
+        ("Colima", path)
+        for path in sorted(glob.glob(os.path.expanduser(COLIMA_SOCKET_GLOB)))
+    )
+    return [(source, os.path.expanduser(path)) for source, path in candidates]
+
+
+def resolve_unix_socket(
+    explicit: Optional[str] = None,
+    environ: Optional[Dict[str, str]] = None,
+) -> str:
+    """Return the first existing Incus Unix socket.
+
+    An explicit path or ``INCUS_SOCKET`` that does not exist is an error:
+    never fall back silently to another daemon.
+    """
+    tried = []
+    for source, path in candidate_unix_sockets(explicit, environ):
+        if _is_socket(path):
+            return path
+        if source in ("parameter", "INCUS_SOCKET"):
+            raise IncusConnectionError(
+                "Incus socket not found: {0} (from {1})".format(path, source)
+            )
+        tried.append(path)
+    raise IncusConnectionError(
+        "No Incus socket found (tried: {0}). Set INCUS_SOCKET.".format(
+            ", ".join(tried)
+        )
+    )
 
 
 class UnixSocketHTTPConnection(http.client.HTTPConnection):

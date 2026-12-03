@@ -3,11 +3,12 @@
 
 from __future__ import annotations
 
-from ansible.module_utils.basic import AnsibleModule
+from ansible.module_utils.basic import AnsibleModule, env_fallback
 
 from ansible_collections.imt_atlantique.incus.plugins.module_utils.incus import (
     IncusClient,
     IncusError,
+    resolve_unix_socket,
 )
 
 
@@ -27,7 +28,9 @@ options:
   unix_socket:
     description:
       - Path to the local Incus Unix socket.
-      - Defaults to the system Incus socket when C(url) is not provided.
+      - Can also be set with the E(INCUS_SOCKET) environment variable.
+      - When neither C(url) nor this option is set, the socket is detected
+        automatically (standard Linux paths, then Colima on macOS).
     type: path
   endpoint:
     description:
@@ -87,7 +90,7 @@ def main() -> None:
     module = AnsibleModule(
         argument_spec={
             "url": {"type": "str"},
-            "unix_socket": {"type": "path"},
+            "unix_socket": {"type": "path", "fallback": (env_fallback, ["INCUS_SOCKET"])},
             "endpoint": {"type": "str", "default": "/1.0"},
             "client_cert": {"type": "path"},
             "client_key": {"type": "path"},
@@ -101,10 +104,9 @@ def main() -> None:
     params = module.params
     url = params["url"]
     unix_socket = params["unix_socket"]
-    if not url and not unix_socket:
-        unix_socket = "/var/lib/incus/unix.socket"
-
     try:
+        if not url:
+            unix_socket = resolve_unix_socket(unix_socket)
         client = IncusClient(
             unix_socket=unix_socket,
             url=url,

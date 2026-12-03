@@ -7,7 +7,6 @@
   tasks:
     - name: Consultar la API local de Incus
       imt_atlantique.incus.incus_info:
-        unix_socket: "{{ lookup('env', 'INCUS_SOCKET') | default('/var/lib/incus/unix.socket', true) }}"
         endpoint: /1.0
       register: incus_api
 

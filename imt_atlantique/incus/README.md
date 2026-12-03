@@ -22,17 +22,15 @@ Read the daemon's API root over the local Unix socket:
 ```yaml
 - name: Read Incus API information
   imt_atlantique.incus.incus_info:
-    unix_socket: "{{ lookup('env', 'INCUS_SOCKET') | default('/var/lib/incus/unix.socket', true) }}"
     endpoint: /1.0
   register: incus_api
 ```
 
-On macOS with Colima, set `INCUS_SOCKET` to the socket path reported by
-`incus remote list`, without the `unix://` prefix. For example:
-
-```sh
-export INCUS_SOCKET="$HOME/.colima/default/incus.sock"
-```
+Without `url` or `unix_socket`, the socket is detected automatically:
+`INCUS_SOCKET` environment variable, then `/var/lib/incus/unix.socket` and
+`/run/incus/unix.socket`, then Colima sockets on macOS
+(`~/.colima/<profile>/incus.sock`). Set `INCUS_SOCKET` or `unix_socket` to
+choose a specific socket.
 
 Connect to a remote daemon using HTTPS and a client certificate:
 
