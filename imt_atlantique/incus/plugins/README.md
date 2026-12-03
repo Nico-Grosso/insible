@@ -1,31 +1,9 @@
-# Collections Plugins Directory
+# Collection plugins
 
-This directory can be used to ship various plugins inside an Ansible collection. Each plugin is placed in a folder that
-is named after the type of plugin it is in. It can also include the `module_utils` and `modules` directory that
-would contain module utils and modules respectively.
+- `module_utils/incus.py` contains the shared Incus REST client, transport,
+  response parsing, exception types, and asynchronous operation polling.
+- `modules/incus_info.py` provides a read-only interface for retrieving an
+  Incus API endpoint response.
 
-Here is an example directory of the majority of plugins currently supported by Ansible:
-
-```
-└── plugins
-    ├── action
-    ├── become
-    ├── cache
-    ├── callback
-    ├── cliconf
-    ├── connection
-    ├── filter
-    ├── httpapi
-    ├── inventory
-    ├── lookup
-    ├── module_utils
-    ├── modules
-    ├── netconf
-    ├── shell
-    ├── strategy
-    ├── terminal
-    ├── test
-    └── vars
-```
-
-A full list of plugin types can be found at [Working With Plugins](https://docs.ansible.com/ansible-core/2.15/plugins/plugins.html).
+Resource-specific state comparison and change planning belong in individual
+modules; shared transport and API handling belong in `module_utils`.
