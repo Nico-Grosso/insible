@@ -1,0 +1,34 @@
+{
+ "collection_info": {
+  "namespace": "imt_atlantique",
+  "name": "incus",
+  "version": "0.1.0",
+  "authors": [
+   "Incus Collection Contributors"
+  ],
+  "readme": "README.md",
+  "tags": [
+   "incus",
+   "infrastructure",
+   "virtualization"
+  ],
+  "description": "Manage Incus resources through the Incus REST API.",
+  "license": [
+   "GPL-2.0-or-later"
+  ],
+  "license_file": null,
+  "dependencies": {},
+  "repository": "https://github.com/Nico-Grosso/insible",
+  "documentation": null,
+  "homepage": null,
+  "issues": "https://github.com/Nico-Grosso/insible/issues"
+ },
+ "file_manifest_file": {
+  "name": "FILES.json",
+  "ftype": "file",
+  "chksum_type": "sha256",
+  "chksum_sha256": "c4c53682f63d3219fd4b6839cd8e156dbb15919a5ad20cc7cb983585f5ec489d",
+  "format": 1
+ },
+ "format": 1
+}

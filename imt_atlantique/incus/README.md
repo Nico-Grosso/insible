@@ -1,8 +1,9 @@
 # Ansible Collection: `imt_atlantique.incus`
 
 An initial Ansible collection for managing Incus resources through the Incus
-REST API. The collection currently includes a shared API client and a
-read-only information module.
+REST API. The collection includes a shared API client, a read-only information
+module, and a module for creating, starting, stopping, and deleting container
+instances.
 
 ## Requirements
 
@@ -49,10 +50,29 @@ Connect to a remote daemon using HTTPS and a client certificate:
 The module is read-only and supports check mode. It returns the endpoint
 response in `incus_info`.
 
+Manage a container using an Incus API source object:
+
+```yaml
+- name: Create and start a Debian test container
+  imt_atlantique.incus.incus_instance:
+    name: debian-test
+    state: started
+    source:
+      type: image
+      mode: pull
+      server: https://images.linuxcontainers.org
+      protocol: simplestreams
+      alias: debian/12
+```
+
+`source` is required only when the instance must be created. The module
+supports `present`, `absent`, `started`, and `stopped`; deletion should only be
+tested against a dedicated Incus environment. Both modules support check mode.
+
 ## Development
 
-From the collection directory, install the Ansible controller dependency,
-build the collection, and install the generated archive:
+From the collection directory, install the Ansible controller dependency and
+build the collection:
 
 ```sh
 python3 -m pip install -r requirements.txt
@@ -66,6 +86,15 @@ Run the unit tests from the collection directory:
 python3 -m unittest discover -s tests/unit -v
 ```
 
-Tests use mocks and do not require a running Incus daemon. The built collection
-archive is ignored by Git; each developer can build it locally from the
-checkout.
+Tests use mocks and do not require a running Incus daemon. The local virtual
+environment is excluded from the built collection archive. The archive is
+ignored by Git; each developer can build it locally from the checkout.
+
+## Real Incus integration testing
+
+The lifecycle integration procedure uses a dedicated `ansible-test-j3`
+container and must only be run against a disposable test daemon. It checks
+creation, repeated runs, start/stop, check mode, deletion, and safe failure
+cases against the Incus API. See
+[docs/integration-testing.md](docs/integration-testing.md) for environment
+preparation, exact commands, evidence, and cleanup expectations.

@@ -1,0 +1,19 @@
+---
+- name: Probar la colección Incus localmente
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  tasks:
+    - name: Consultar la API local de Incus
+      imt_atlantique.incus.incus_info:
+        unix_socket: "{{ lookup('env', 'INCUS_SOCKET') | default('/var/lib/incus/unix.socket', true) }}"
+        endpoint: /1.0
+      register: incus_api
+
+    - name: Mostrar la versión de la API
+      ansible.builtin.debug:
+        var: incus_api.incus_info.api_version
+
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"

@@ -1,0 +1,48 @@
+---
+- name: Exercise the Incus instance lifecycle module
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    instance_state: present
+    instance_source_enabled: true
+    image_source:
+      type: image
+      fingerprint: "{{ lookup('env', 'INCUS_IMAGE_FINGERPRINT') }}"
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+
+  tasks:
+    - name: Validate the dedicated integration-test inputs
+      ansible.builtin.assert:
+        that:
+          - lookup('env', 'INCUS_SOCKET') | length > 0
+          - instance_state in ['present', 'started', 'stopped', 'absent']
+          - >-
+            instance_state == 'absent'
+            or not (instance_source_enabled | bool)
+            or (image_source.fingerprint | default('') | string | length > 0)
+        fail_msg: >-
+          Set INCUS_SOCKET to the trusted local Incus socket and
+          INCUS_IMAGE_FINGERPRINT to a local container image fingerprint
+          when the requested state may create the test instance.
+
+    - name: Manage the dedicated J3 integration-test container
+      imt_atlantique.incus.incus_instance:
+        name: ansible-test-j3
+        state: "{{ instance_state }}"
+        unix_socket: "{{ lookup('env', 'INCUS_SOCKET') }}"
+        source: >-
+          {{
+            image_source
+            if (instance_source_enabled | bool and instance_state != 'absent')
+            else omit
+          }}
+      register: instance_result
+
+    - name: Report the module result for the integration-test transcript
+      ansible.builtin.debug:
+        msg:
+          changed: "{{ instance_result.changed }}"
+          status: "{{ instance_result.instance.status | default('absent') }}"
+          instance_type: "{{ instance_result.instance.type | default('absent') }}"
